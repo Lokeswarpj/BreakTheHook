@@ -9,6 +9,10 @@ html {
   scroll-behavior: smooth;
 }
 
+html.large-text {
+  font-size: 118%;
+}
+
 body {
   background-color: var(--bg-page);
   color: var(--text-primary);

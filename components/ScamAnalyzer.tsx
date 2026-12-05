@@ -7,6 +7,7 @@ import {
   Loader2,
   Mic,
   MicOff,
+  Plus,
   RotateCcw,
   ShieldCheck,
 } from "lucide-react";
@@ -30,12 +31,48 @@ interface ExampleScenario {
   onCall?: TriState;
 }
 
+interface QuickTapPhrase {
+  id: string;
+  label: string;
+  sentence: string;
+}
+
 const MAX_CLIENT_IMAGE_BYTES = 4 * 1024 * 1024;
 const ALLOWED_CLIENT_MIMES = new Set([
   "image/png",
   "image/jpeg",
   "image/webp",
 ]);
+
+const QUICK_TAP_PHRASES: QuickTapPhrase[] = [
+  {
+    id: "tap_police",
+    label: "Claiming to be Police / CBI",
+    sentence: "Someone called claiming to be from the police or CBI.",
+  },
+  {
+    id: "tap_arrest",
+    label: "Threatening arrest",
+    sentence: "They said there is an arrest warrant or case against me.",
+  },
+  {
+    id: "tap_money",
+    label: "Asking for money",
+    sentence: "They asked me to transfer money or pay a deposit right now.",
+  },
+  {
+    id: "tap_otp_app",
+    label: "Asking for OTP / PIN / App",
+    sentence:
+      "They asked for my OTP, bank PIN, or told me to install a screen-sharing app.",
+  },
+  {
+    id: "tap_isolation",
+    label: "Told me not to tell family",
+    sentence:
+      "They told me to stay on the video call and not tell my family.",
+  },
+];
 
 const EXAMPLE_SCENARIOS: ExampleScenario[] = [
   {
@@ -127,12 +164,12 @@ function TriStateControl({
   ];
 
   return (
-    <fieldset className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
-      <legend className="px-1 text-sm font-semibold text-slate-900">
+    <fieldset className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+      <legend className="px-1 text-sm font-bold text-slate-900 sm:text-base">
         {question}
       </legend>
       <div
-        className="mt-2 grid grid-cols-3 gap-2"
+        className="mt-2.5 grid grid-cols-3 gap-2"
         role="radiogroup"
         aria-label={question}
       >
@@ -153,7 +190,7 @@ function TriStateControl({
               aria-checked={active}
               disabled={disabled}
               onClick={() => onChange(opt.value)}
-              className={`rounded-lg border px-3 py-2 text-sm font-semibold transition-colors disabled:opacity-60 ${activeClass}`}
+              className={`min-h-[44px] rounded-lg border px-3 py-2 text-sm font-bold transition-colors disabled:opacity-60 ${activeClass}`}
             >
               {opt.label}
             </button>
@@ -221,6 +258,18 @@ export function ScamAnalyzer() {
     });
   }, [moneySent, dataShared, onCall]);
 
+  const handleQuickTapPhrase = (phrase: QuickTapPhrase) => {
+    setErrorMessage(null);
+    setText((prev) => {
+      const trimmed = prev.trim();
+      if (trimmed.includes(phrase.sentence)) {
+        return prev;
+      }
+      const next = trimmed ? `${trimmed} ${phrase.sentence}` : phrase.sentence;
+      return next.slice(0, MAX_INPUT_LENGTH);
+    });
+  };
+
   const handleApplyExample = (example: ExampleScenario) => {
     setText(example.text);
     setMoneySent(example.moneySent ?? "unknown");
@@ -249,7 +298,6 @@ export function ScamAnalyzer() {
     event: React.ChangeEvent<HTMLInputElement>
   ) => {
     const file = event.target.files?.[0];
-    // Reset input value so re-uploading the same file works cleanly
     event.target.value = "";
     if (!file) return;
 
@@ -290,7 +338,7 @@ export function ScamAnalyzer() {
       if (!response.ok || !payload?.extractedText) {
         setErrorMessage(
           payload?.error ??
-            "Could not extract text from that screenshot. Please type what happened below."
+            "Could not read that screenshot. Please type or speak what happened below."
         );
         return;
       }
@@ -306,18 +354,18 @@ export function ScamAnalyzer() {
 
       const maskNote =
         payload.redactionCount && payload.redactionCount > 0
-          ? `${payload.redactionCount} sensitive credential/ID pattern(s) were masked automatically. `
+          ? `${payload.redactionCount} sensitive number(s) were hidden automatically. `
           : "";
       const truncNote = payload.truncated
         ? "Text was shortened to fit the 4,000-character limit. "
         : "";
 
       setOcrNotice(
-        `${maskNote}${truncNote}Extracted text added for your review — click "Check for scam" to analyze it. Note: Official Indian agencies do not send WhatsApp arrest warrants demanding deposits; BreakTheHook AI checks text only and does not claim forensic forgery detection.`
+        `${maskNote}${truncNote}We copied the words from your image into the box below. Tap "Check for scam" next. Remember: real Indian police do not send WhatsApp arrest warrants asking for money (this tool reads text only and does not verify document authenticity).`
       );
     } catch {
       setErrorMessage(
-        "Network error while reading the screenshot. Please type what happened below."
+        "Connection error while reading the screenshot. Please type or speak what happened below."
       );
     } finally {
       setIsExtractingOcr(false);
@@ -359,7 +407,7 @@ export function ScamAnalyzer() {
             return combined.slice(0, MAX_INPUT_LENGTH);
           });
           setVoiceNotice(
-            "Voice transcript added. Please review and edit before checking."
+            'Voice words added below. Check them and tap "Check for scam".'
           );
         }
       };
@@ -367,7 +415,7 @@ export function ScamAnalyzer() {
       recognition.onerror = () => {
         setIsListening(false);
         setVoiceNotice(
-          "Voice input could not capture audio or microphone permission was denied. You can type your description instead."
+          "Could not hear your voice or microphone access was blocked. You can type or tap the quick buttons instead."
         );
       };
 
@@ -382,7 +430,7 @@ export function ScamAnalyzer() {
     } catch {
       setIsListening(false);
       setVoiceNotice(
-        "Voice recognition is not available in this browser. Please type your description."
+        "Voice typing is not supported in this browser. Please type or tap the quick buttons instead."
       );
     }
   };
@@ -390,7 +438,9 @@ export function ScamAnalyzer() {
   const submitAnalysis = async () => {
     const trimmed = text.trim();
     if (!trimmed) {
-      setErrorMessage("Please describe what happened before checking.");
+      setErrorMessage(
+        "Please type, speak, or tap what happened before checking."
+      );
       return;
     }
     if (trimmed.length > MAX_INPUT_LENGTH) {
@@ -428,7 +478,7 @@ export function ScamAnalyzer() {
         const msg =
           payload && typeof payload.error === "string"
             ? payload.error
-            : "We could not process that request right now. Please try again.";
+            : "We could not check this right now. Please try again.";
         setErrorMessage(msg);
         return;
       }
@@ -436,7 +486,7 @@ export function ScamAnalyzer() {
       setResult(payload as AnalyzeResponse);
     } catch {
       setErrorMessage(
-        "Network timeout or connection issue while checking. Your text is preserved — you can retry, or follow the safety steps below immediately."
+        "Connection problem while checking. Your words are still saved in the box — tap Retry check, or do not pay and hang up any suspicious call."
       );
     } finally {
       clearTimeout(timeoutId);
@@ -459,64 +509,50 @@ export function ScamAnalyzer() {
     >
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
         <form onSubmit={handleSubmit} noValidate>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <label
-              htmlFor="scam-description"
-              className="text-base font-bold text-slate-900 sm:text-lg"
-            >
-              Describe what happened
-            </label>
+          {/* Step 1 header */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold tracking-wide text-blue-800 uppercase">
+                Step 1 of 3
+              </p>
+              <label
+                htmlFor="scam-description"
+                className="block text-lg font-bold text-slate-900 sm:text-xl"
+              >
+                Describe what happened
+              </label>
+            </div>
+
             <div className="flex flex-wrap items-center gap-2">
               <input
                 ref={fileInputRef}
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
                 className="sr-only"
-                aria-label="Upload screenshot or fake notice image"
+                aria-label="Upload photo or screenshot of a notice"
                 onChange={(e) => void handleScreenshotSelected(e)}
               />
-              <button
-                type="button"
-                onClick={handleUploadClick}
-                disabled={busy}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-900 transition-colors hover:bg-blue-100 disabled:opacity-50"
-              >
-                {isExtractingOcr ? (
-                  <>
-                    <Loader2
-                      className="h-3.5 w-3.5 animate-spin"
-                      aria-hidden="true"
-                    />
-                    <span>Reading image...</span>
-                  </>
-                ) : (
-                  <>
-                    <FileImage className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Upload screenshot / notice</span>
-                  </>
-                )}
-              </button>
 
               {voiceSupported && (
                 <button
                   type="button"
                   onClick={handleToggleVoice}
                   disabled={busy}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-sm font-semibold transition-colors ${
                     isListening
-                      ? "border-red-300 bg-red-50 text-red-800"
-                      : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                      ? "border-red-400 bg-red-600 text-white"
+                      : "border-blue-300 bg-blue-50 text-blue-950 hover:bg-blue-100"
                   }`}
                 >
                   {isListening ? (
                     <>
-                      <MicOff className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Stop voice</span>
+                      <MicOff className="h-4 w-4" aria-hidden="true" />
+                      <span>Stop listening</span>
                     </>
                   ) : (
                     <>
-                      <Mic className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Dictate</span>
+                      <Mic className="h-4 w-4" aria-hidden="true" />
+                      <span>Speak instead of typing</span>
                     </>
                   )}
                 </button>
@@ -524,11 +560,33 @@ export function ScamAnalyzer() {
 
               <button
                 type="button"
+                onClick={handleUploadClick}
+                disabled={busy}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50 disabled:opacity-50"
+              >
+                {isExtractingOcr ? (
+                  <>
+                    <Loader2
+                      className="h-4 w-4 animate-spin"
+                      aria-hidden="true"
+                    />
+                    <span>Reading image...</span>
+                  </>
+                ) : (
+                  <>
+                    <FileImage className="h-4 w-4" aria-hidden="true" />
+                    <span>Upload photo / screenshot</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
                 onClick={handleClearInput}
                 disabled={busy && text.length === 0}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
               >
-                <Eraser className="h-3.5 w-3.5" aria-hidden="true" />
+                <Eraser className="h-4 w-4" aria-hidden="true" />
                 <span>Clear input</span>
               </button>
             </div>
@@ -545,25 +603,22 @@ export function ScamAnalyzer() {
               if (errorMessage) setErrorMessage(null);
             }}
             placeholder="Someone called me claiming to be a CBI officer. They said my bank account was involved in a crime and asked me to transfer money to prove my innocence..."
-            className="mt-2.5 w-full rounded-xl border border-slate-300 bg-white p-3.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-blue-700"
+            className="mt-3 w-full rounded-xl border-2 border-slate-300 bg-white p-4 text-base leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-blue-700 sm:text-lg"
             aria-describedby="char-counter privacy-note"
           />
 
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 sm:text-sm">
             <span id="char-counter">
               {text.length} / {MAX_INPUT_LENGTH} characters ({remainingChars}{" "}
-              remaining)
+              left)
             </span>
-            <span>
-              Informal English, Hinglish, or fake-notice screenshots (PNG/JPG/WebP
-              up to 4 MB)
-            </span>
+            <span>Simple English, typos, or Hinglish all work fine</span>
           </div>
 
           {ocrNotice && (
             <div
               role="status"
-              className="mt-2.5 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs leading-relaxed text-blue-950"
+              className="mt-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm leading-relaxed text-blue-950"
             >
               {ocrNotice}
             </div>
@@ -572,16 +627,37 @@ export function ScamAnalyzer() {
           {voiceNotice && (
             <p
               role="status"
-              className="mt-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900"
+              className="mt-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-950"
             >
               {voiceNotice}
             </p>
           )}
 
+          {/* Quick-tap helper phrases for stressed or non-tech-savvy users */}
+          <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+            <p className="text-xs font-bold text-slate-800 sm:text-sm">
+              Too stressed to type? Tap what they did to add it to the box:
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {QUICK_TAP_PHRASES.map((phrase) => (
+                <button
+                  key={phrase.id}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => handleQuickTapPhrase(phrase)}
+                  className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-left text-xs font-semibold text-blue-950 transition-colors hover:border-blue-400 hover:bg-blue-50 disabled:opacity-60 sm:text-sm"
+                >
+                  <Plus className="h-3.5 w-3.5 shrink-0 text-blue-700" aria-hidden="true" />
+                  <span>{phrase.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* Example scenario buttons */}
           <div className="mt-4">
             <p className="text-xs font-semibold tracking-wide text-slate-600 uppercase">
-              Or load an example scenario to test real AI analysis
+              Need an example? Tap one to try:
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               {EXAMPLE_SCENARIOS.map((example) => (
@@ -590,7 +666,7 @@ export function ScamAnalyzer() {
                   type="button"
                   disabled={busy}
                   onClick={() => handleApplyExample(example)}
-                  className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-left text-xs font-medium text-slate-800 transition-colors hover:border-blue-400 hover:bg-blue-50 disabled:opacity-60"
+                  className="min-h-[40px] rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-left text-xs font-medium text-slate-800 transition-colors hover:border-blue-400 hover:bg-blue-50 disabled:opacity-60 sm:text-sm"
                 >
                   {example.label}
                 </button>
@@ -598,29 +674,37 @@ export function ScamAnalyzer() {
             </div>
           </div>
 
-          {/* Optional harm & status controls */}
-          <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
-            <TriStateControl
-              id="moneySent"
-              question="Have you already sent money?"
-              value={moneySent}
-              onChange={setMoneySent}
-              disabled={busy}
-            />
-            <TriStateControl
-              id="dataShared"
-              question="Have you shared sensitive information?"
-              value={dataShared}
-              onChange={setDataShared}
-              disabled={busy}
-            />
-            <TriStateControl
-              id="onCall"
-              question="Are you still on the call?"
-              value={onCall}
-              onChange={setOnCall}
-              disabled={busy}
-            />
+          {/* Step 2: Optional harm & status controls */}
+          <div className="mt-6">
+            <p className="text-xs font-bold tracking-wide text-blue-800 uppercase">
+              Step 2 of 3 (Optional)
+            </p>
+            <p className="mb-3 text-sm font-semibold text-slate-800">
+              Quick questions — skip if you are unsure:
+            </p>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              <TriStateControl
+                id="moneySent"
+                question="Have you already sent money?"
+                value={moneySent}
+                onChange={setMoneySent}
+                disabled={busy}
+              />
+              <TriStateControl
+                id="dataShared"
+                question="Did you share any OTP, PIN, password, or Aadhaar?"
+                value={dataShared}
+                onChange={setDataShared}
+                disabled={busy}
+              />
+              <TriStateControl
+                id="onCall"
+                question="Are you still on the call right now?"
+                value={onCall}
+                onChange={setOnCall}
+                disabled={busy}
+              />
+            </div>
           </div>
 
           {/* Immediate client-side recovery guidance when user selects Yes */}
@@ -641,9 +725,9 @@ export function ScamAnalyzer() {
               <button
                 type="button"
                 onClick={() => void submitAnalysis()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-red-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-red-800"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800"
               >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 <span>Retry check</span>
               </button>
             </div>
@@ -654,11 +738,11 @@ export function ScamAnalyzer() {
             <div
               role="status"
               aria-live="polite"
-              className="mt-4 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-950"
+              className="mt-4 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-950 sm:text-base"
             >
-              <div className="flex items-center gap-2 font-semibold">
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                <span>Checking warning signs securely...</span>
+              <div className="flex items-center gap-2 font-bold">
+                <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                <span>Checking warning signs safely...</span>
               </div>
               <p className="mt-1.5 text-slate-800">
                 While waiting: stay calm, do not transfer money, do not share
@@ -667,12 +751,12 @@ export function ScamAnalyzer() {
             </div>
           )}
 
-          {/* Primary CTA */}
-          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          {/* Step 3: Primary CTA */}
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-6 py-3.5 text-base font-bold text-white shadow-xs transition-colors hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-70 sm:w-auto"
+              className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-7 py-3.5 text-lg font-bold text-white shadow-xs transition-colors hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-70 sm:w-auto"
             >
               {isLoading ? (
                 <>
@@ -684,17 +768,15 @@ export function ScamAnalyzer() {
                 </>
               ) : (
                 <>
-                  <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+                  <ShieldCheck className="h-6 w-6" aria-hidden="true" />
                   <span>Check for scam</span>
                 </>
               )}
             </button>
 
-            <p id="privacy-note" className="text-xs text-slate-600">
-              Obvious OTPs, PINs, cards, and Aadhaar numbers are masked locally
-              before the redacted description is analyzed by Google Gemini. Crop
-              personal IDs from screenshots before uploading when possible.
-              Scam descriptions are never saved.
+            <p id="privacy-note" className="text-xs leading-relaxed text-slate-600 sm:text-sm">
+              Any OTPs, PINs, cards, or Aadhaar numbers are hidden automatically
+              before checking. Nothing you write is saved.
             </p>
           </div>
         </form>

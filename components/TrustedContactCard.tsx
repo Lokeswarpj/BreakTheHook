@@ -67,22 +67,22 @@ export function TrustedContactCard({
       className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-start gap-2.5">
-          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-800">
+        <div className="flex items-start gap-3">
+          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-800">
             {contact ? (
-              <UserCheck className="h-4 w-4" aria-hidden="true" />
+              <UserCheck className="h-5 w-5" aria-hidden="true" />
             ) : (
-              <Users className="h-4 w-4" aria-hidden="true" />
+              <Users className="h-5 w-5" aria-hidden="true" />
             )}
           </span>
           <div>
-            <h2 className="text-sm font-bold text-slate-900 sm:text-base">
-              Trusted-Contact &ldquo;Break the Isolation&rdquo; Mode
+            <h2 className="text-base font-bold text-slate-900">
+              Quick-Call a Family Member (Optional)
             </h2>
-            <p className="text-xs text-slate-600">
+            <p className="text-sm text-slate-600">
               {contact
-                ? `Saved on this device: ${contact.name} (${contact.phone}). Available for one-tap call or alert.`
-                : "Optional: Save a family member or trusted friend on this device for one-tap calling if pressured."}
+                ? `Saved on this phone: ${contact.name} (${contact.phone}). Tap Call anytime if someone scares you.`
+                : "Save a trusted family member's number on this phone so you can call them in one tap if someone scares you."}
             </p>
           </div>
         </div>
@@ -91,9 +91,9 @@ export function TrustedContactCard({
           {contact && (
             <a
               href={buildTelHref(contact.phone)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-sm font-bold text-white hover:bg-slate-800"
             >
-              <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
+              <PhoneCall className="h-4 w-4" aria-hidden="true" />
               <span>Call {contact.name}</span>
             </a>
           )}
@@ -101,13 +101,13 @@ export function TrustedContactCard({
             type="button"
             onClick={handleToggle}
             aria-expanded={isOpen}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
           >
-            <span>{contact ? "Edit" : "Set up contact"}</span>
+            <span>{contact ? "Edit" : "Add family number"}</span>
             {isOpen ? (
-              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+              <ChevronUp className="h-4 w-4" aria-hidden="true" />
             ) : (
-              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+              <ChevronDown className="h-4 w-4" aria-hidden="true" />
             )}
           </button>
         </div>
@@ -116,10 +116,10 @@ export function TrustedContactCard({
       {savedBanner && contact && (
         <p
           role="status"
-          className="mt-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-medium text-blue-950"
+          className="mt-3 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-sm font-medium text-blue-950"
         >
-          Saved {contact.name} in this browser only. One-tap call &amp;
-          WhatsApp alert buttons will appear directly on scam results.
+          Saved {contact.name} on this device only. One-tap Call and WhatsApp
+          alert buttons will appear directly on scam results.
         </p>
       )}
 
@@ -133,9 +133,9 @@ export function TrustedContactCard({
             <div>
               <label
                 htmlFor="trusted-contact-name"
-                className="block text-xs font-semibold text-slate-800"
+                className="block text-sm font-semibold text-slate-800"
               >
-                Trusted person&apos;s name
+                Family member or friend&apos;s name
               </label>
               <input
                 id="trusted-contact-name"
@@ -147,14 +147,14 @@ export function TrustedContactCard({
                   if (error) setError(null);
                 }}
                 placeholder="e.g., Ananya (Daughter) or Rohan"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400"
+                className="mt-1 min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 placeholder:text-slate-400"
               />
             </div>
 
             <div>
               <label
                 htmlFor="trusted-contact-phone"
-                className="block text-xs font-semibold text-slate-800"
+                className="block text-sm font-semibold text-slate-800"
               >
                 Phone number
               </label>
@@ -168,13 +168,13 @@ export function TrustedContactCard({
                   if (error) setError(null);
                 }}
                 placeholder="e.g., 9876543210 or +919876543210"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400"
+                className="mt-1 min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 placeholder:text-slate-400"
               />
             </div>
           </div>
 
           {error && (
-            <p role="alert" className="text-xs font-semibold text-red-700">
+            <p role="alert" className="text-sm font-semibold text-red-700">
               {error}
             </p>
           )}
@@ -183,7 +183,7 @@ export function TrustedContactCard({
             <div className="flex items-center gap-2">
               <button
                 type="submit"
-                className="rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-800"
+                className="min-h-[44px] rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-800"
               >
                 Save on this device
               </button>
@@ -191,17 +191,16 @@ export function TrustedContactCard({
                 <button
                   type="button"
                   onClick={handleRemove}
-                  className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-800 hover:bg-red-100"
+                  className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-sm font-semibold text-red-800 hover:bg-red-100"
                 >
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
                   <span>Remove</span>
                 </button>
               )}
             </div>
 
-            <p className="text-xs text-slate-600">
-              Optional. Saved only in this browser — never sent to our server or
-              AI. Scam descriptions are never saved.
+            <p className="text-xs text-slate-600 sm:text-sm">
+              Saved only in this browser — never sent to our server or AI.
             </p>
           </div>
         </form>

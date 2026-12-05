@@ -112,11 +112,11 @@ export function ResultCard({
     }
 
     synth.cancel();
-    const utterance = new window.SpeechSynthesisUtterance(
-      `${meta.label}. ${result.immediateAction}`
-    );
+    const firstSteps = result.nextSteps.slice(0, 2).join(" ");
+    const spokenText = `${meta.label}. ${result.immediateAction} ${firstSteps}`.trim();
+    const utterance = new window.SpeechSynthesisUtterance(spokenText);
     utterance.lang = "en-IN";
-    utterance.rate = 0.95;
+    utterance.rate = 0.92;
     utterance.onend = () => setIsSpeaking(false);
     utterance.onerror = () => setIsSpeaking(false);
     setIsSpeaking(true);
@@ -146,19 +146,19 @@ export function ResultCard({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-2">
           <div
-            className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-bold ${badgeStyle}`}
+            className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-base font-bold ${badgeStyle}`}
           >
-            <RiskIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <RiskIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span>{meta.label}</span>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 sm:text-sm">
             <span className="rounded-md bg-slate-100 px-2.5 py-1 font-medium text-slate-800">
-              Scope: {SCOPE_LABELS[result.scope]}
+              Situation: {SCOPE_LABELS[result.scope]}
             </span>
             <span className="rounded-md bg-slate-100 px-2.5 py-1 font-medium text-slate-700">
               {result.source === "ai+rules"
-                ? "Source: Gemini semantic check + safety rules"
-                : "Source: Conservative safety rules (limited assessment)"}
+                ? "Checked with AI + safety rules"
+                : "Limited check — basic safety rules"}
             </span>
           </div>
         </div>
@@ -166,10 +166,10 @@ export function ResultCard({
         <button
           type="button"
           onClick={onClearView}
-          className="no-print inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          className="no-print inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
         >
-          <X className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Leave analysis view</span>
+          <X className="h-4 w-4" aria-hidden="true" />
+          <span>Close result</span>
         </button>
       </div>
 
@@ -177,14 +177,14 @@ export function ResultCard({
       {result.analysisStatus !== "complete" && (
         <div
           role="status"
-          className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-sm text-amber-950"
+          className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
         >
-          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
           <p>
-            <strong>Limited assessment notice:</strong>{" "}
+            <strong>Limited check notice:</strong>{" "}
             {result.analysisStatus === "partial"
-              ? "Full AI semantic extraction could not finish, so this warning comes from conservative safety rules. Treat any demand for money, OTPs, or secrecy as high risk."
-              : "Full AI assessment is unavailable right now. Please follow the precautionary safety steps below and verify independently."}
+              ? "Our full AI check could not finish, so this warning comes from our basic safety rules. Treat any demand for money, OTPs, or secrecy as dangerous."
+              : "Our full AI check could not finish right now. Please follow the safe steps below and check with family or official sources."}
           </p>
         </div>
       )}
@@ -192,59 +192,59 @@ export function ResultCard({
       {/* Dominant immediate action */}
       <div className={`mt-4 rounded-xl border p-4 sm:p-5 ${immediateBoxStyle}`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs font-bold tracking-wider uppercase opacity-90">
-            Immediate Action
+          <p className="text-xs font-bold tracking-wider uppercase opacity-95 sm:text-sm">
+            What to do right now
           </p>
           {speechSupported && (
             <button
               type="button"
               onClick={handleToggleSpeak}
-              className={`no-print inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold ${
+              className={`no-print inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-bold ${
                 meta.tone === "danger"
-                  ? "bg-white/20 text-white hover:bg-white/30"
-                  : "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
+                  ? "bg-white/25 text-white hover:bg-white/35"
+                  : "border border-slate-300 bg-white text-slate-900 hover:bg-slate-50"
               }`}
             >
               {isSpeaking ? (
                 <>
-                  <Square className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Square className="h-4 w-4" aria-hidden="true" />
                   <span>Stop audio</span>
                 </>
               ) : (
                 <>
-                  <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Read guidance aloud</span>
+                  <Volume2 className="h-4 w-4" aria-hidden="true" />
+                  <span>Listen to what to do</span>
                 </>
               )}
             </button>
           )}
         </div>
-        <p className="mt-1.5 text-base font-bold leading-snug sm:text-lg">
+        <p className="mt-2 text-lg font-extrabold leading-snug sm:text-xl">
           {result.immediateAction}
         </p>
       </div>
 
       {/* Break the Isolation — Trusted Contact / Family Alert */}
       {showIsolationActions && (
-        <div className="no-print mt-4 rounded-xl border border-blue-200 bg-blue-50/70 p-4">
+        <div className="no-print mt-4 rounded-xl border border-blue-200 bg-blue-50/70 p-4 sm:p-5">
           <div className="flex items-center gap-2 text-blue-950">
-            <Users className="h-4 w-4 shrink-0 text-blue-700" aria-hidden="true" />
-            <h3 className="text-sm font-bold">
-              Break the Isolation — Contact someone you trust
+            <Users className="h-5 w-5 shrink-0 text-blue-700" aria-hidden="true" />
+            <h3 className="text-base font-bold">
+              Break the Isolation — Talk to someone you trust
             </h3>
           </div>
-          <p className="mt-1 text-xs text-slate-700">
-            Scammers try to keep victims isolated. Talk to a family member or
-            friend before making any payment or decision.
+          <p className="mt-1 text-sm text-slate-700">
+            Scammers try to keep you alone and scared. Call a family member or
+            friend before sending any money.
           </p>
 
           <div className="mt-3 flex flex-wrap items-center gap-2.5">
             {trustedContact && (
               <a
                 href={buildTelHref(trustedContact.phone)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-800"
               >
-                <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
+                <PhoneCall className="h-4 w-4" aria-hidden="true" />
                 <span>Call {trustedContact.name}</span>
               </a>
             )}
@@ -256,9 +256,9 @@ export function ResultCard({
               )}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-800"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-800"
             >
-              <MessageSquareShare className="h-3.5 w-3.5" aria-hidden="true" />
+              <MessageSquareShare className="h-4 w-4" aria-hidden="true" />
               <span>
                 {trustedContact
                   ? `Alert ${trustedContact.name} on WhatsApp`
@@ -269,16 +269,16 @@ export function ResultCard({
             <button
               type="button"
               onClick={() => void handleCopyAlert()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50"
             >
               {copiedAlert ? (
                 <>
-                  <Check className="h-3.5 w-3.5 text-blue-700" aria-hidden="true" />
+                  <Check className="h-4 w-4 text-blue-700" aria-hidden="true" />
                   <span>Alert copied</span>
                 </>
               ) : (
                 <>
-                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Copy className="h-4 w-4" aria-hidden="true" />
                   <span>Copy alert message</span>
                 </>
               )}
@@ -287,9 +287,9 @@ export function ResultCard({
             {!trustedContact && (
               <a
                 href="#trusted-contact"
-                className="text-xs font-semibold text-blue-800 hover:underline"
+                className="inline-flex min-h-[44px] items-center px-1 text-sm font-semibold text-blue-800 hover:underline"
               >
-                Save a trusted contact on this device
+                Save a family number on this device
               </a>
             )}
           </div>
@@ -297,7 +297,7 @@ export function ResultCard({
       )}
 
       {/* Summary */}
-      <p className="mt-4 text-sm leading-relaxed text-slate-800 sm:text-base">
+      <p className="mt-4 text-base leading-relaxed text-slate-800">
         {result.summary}
       </p>
 
@@ -305,15 +305,15 @@ export function ResultCard({
       {result.reasonCodes.length > 0 && (
         <div className="mt-5">
           <h3 className="text-sm font-bold tracking-wide text-slate-900 uppercase">
-            Key observations
+            Why this warning is shown
           </h3>
           <ul className="mt-2 space-y-2">
             {result.reasonCodes.slice(0, 3).map((code, index) => (
               <li
                 key={`${code}-${index}`}
-                className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800"
+                className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-800 sm:text-base"
               >
-                <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-slate-600" />
+                <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-slate-600" />
                 <span>{getReasonLabel(code)}</span>
               </li>
             ))}
@@ -325,15 +325,15 @@ export function ResultCard({
       {result.evidence.length > 0 && (
         <div className="mt-5">
           <h3 className="text-sm font-bold tracking-wide text-slate-900 uppercase">
-            Supporting quotes from your description
+            Parts of your message we flagged
           </h3>
           <div className="mt-2 space-y-2">
             {result.evidence.slice(0, 3).map((item, idx) => (
               <blockquote
                 key={`${item.type}-${idx}`}
-                className="rounded-xl border-l-4 border-blue-600 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800"
+                className="rounded-xl border-l-4 border-blue-600 bg-slate-50 px-4 py-3 text-sm text-slate-800 sm:text-base"
               >
-                <span className="block text-xs font-semibold text-slate-600">
+                <span className="block text-xs font-semibold text-slate-600 sm:text-sm">
                   {getReasonLabel(item.type)}
                 </span>
                 <span className="mt-1 block italic text-slate-900">
@@ -349,9 +349,9 @@ export function ResultCard({
       {result.nextSteps.length > 0 && (
         <div className="mt-5">
           <h3 className="text-sm font-bold tracking-wide text-slate-900 uppercase">
-            Recommended next steps
+            What to do next
           </h3>
-          <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm text-slate-800 sm:text-base">
+          <ol className="mt-2 list-decimal space-y-2.5 pl-5 text-base leading-relaxed text-slate-800">
             {result.nextSteps.slice(0, 4).map((step, idx) => (
               <li key={idx}>{step}</li>
             ))}
@@ -362,10 +362,10 @@ export function ResultCard({
       {/* Single follow-up question */}
       {result.followUpQuestion && (
         <div className="mt-5 rounded-xl border border-blue-200 bg-blue-50/70 p-4">
-          <h3 className="text-xs font-bold tracking-wide text-blue-900 uppercase">
-            Helpful question to double-check
+          <h3 className="text-xs font-bold tracking-wide text-blue-900 uppercase sm:text-sm">
+            One thing to double-check
           </h3>
-          <p className="mt-1 text-sm font-medium text-slate-900">
+          <p className="mt-1 text-base font-medium text-slate-900">
             {result.followUpQuestion}
           </p>
         </div>
@@ -374,10 +374,10 @@ export function ResultCard({
       {/* Recovery actions when applicable */}
       <RecoveryActions recovery={result.recovery} />
 
-      <p className="mt-5 border-t border-slate-200 pt-3 text-xs text-slate-600">
-        BreakTheHook AI provides precautionary guidance, not verified caller
-        identification or a guarantee of safety. Leaving this view clears the
-        result on screen, but does not remove pages from your browser history.
+      <p className="mt-5 border-t border-slate-200 pt-3 text-xs text-slate-600 sm:text-sm">
+        BreakTheHook AI gives safety advice, not verified caller ID or a
+        guarantee of safety. Closing this result clears it from the screen, but
+        does not remove pages from your browser history.
       </p>
     </section>
   );
